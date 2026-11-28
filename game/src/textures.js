@@ -180,11 +180,11 @@ export function drawCrackSheet() {
 export function drawSkyGradient() {
   const { canvas, g } = sheet(8, 256);
   const gradient = g.createLinearGradient(0, 0, 0, 256);
-  gradient.addColorStop(0, '#1257b8');
-  gradient.addColorStop(0.35, '#3f93e6');
-  gradient.addColorStop(0.62, '#8fcdf6');
-  gradient.addColorStop(0.82, '#d6efff');
-  gradient.addColorStop(1, '#f3fbff');
+  gradient.addColorStop(0, '#2a78d2');
+  gradient.addColorStop(0.35, '#57a6ec');
+  gradient.addColorStop(0.62, '#9ad5f7');
+  gradient.addColorStop(0.82, '#ffe9d0');
+  gradient.addColorStop(1, '#fff7e6');
   g.fillStyle = gradient;
   g.fillRect(0, 0, 8, 256);
   return canvas;
@@ -218,6 +218,97 @@ export function drawCloudPuff() {
     g.fillStyle = gradient;
     g.beginPath();
     g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  return canvas;
+}
+
+/** A cloud with a face: the smiling puffballs that float inside the archipelago. */
+export function drawCloudFace() {
+  const { canvas, g } = sheet(256, 160);
+  const random = createRandom(0xf4c3);
+  g.clearRect(0, 0, 256, 160);
+  const lobes = [
+    [86, 96, 46],
+    [128, 74, 52],
+    [172, 96, 42],
+    [62, 104, 32],
+    [196, 106, 30],
+  ];
+  for (const [x, y, r] of lobes) {
+    const gradient = g.createRadialGradient(x, y - r * 0.2, r * 0.1, x, y, r);
+    gradient.addColorStop(0, 'rgba(255,255,255,1)');
+    gradient.addColorStop(0.7, 'rgba(240,250,255,0.96)');
+    gradient.addColorStop(1, 'rgba(214,238,255,0)');
+    g.fillStyle = gradient;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  // Eyes, a smile and warm cheeks, all soft-edged so they read at a distance.
+  g.fillStyle = '#3b4f6b';
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(128 + side * 26, 88, 8, 11, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = '#ffffff';
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(128 + side * 26 - 3, 84, 3, 4, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.strokeStyle = '#3b4f6b';
+  g.lineWidth = 5;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.arc(128, 98, 18, 0.22 * Math.PI, 0.78 * Math.PI);
+  g.stroke();
+  for (const side of [-1, 1]) {
+    const flush = g.createRadialGradient(128 + side * 52, 104, 2, 128 + side * 52, 104, 16);
+    flush.addColorStop(0, 'rgba(255,150,175,0.75)');
+    flush.addColorStop(1, 'rgba(255,150,175,0)');
+    g.fillStyle = flush;
+    g.beginPath();
+    g.arc(128 + side * 52, 104, 16, 0, Math.PI * 2);
+    g.fill();
+  }
+  // A couple of sparkles so the cloud looks pleased with itself.
+  g.fillStyle = 'rgba(255,255,255,0.9)';
+  for (let i = 0; i < 14; i += 1) {
+    g.fillRect(40 + random() * 176, 34 + random() * 24, 3, 3);
+  }
+  return canvas;
+}
+
+/** A friendly face for a buddy block: a warm cream cube with two eyes, a smile and a blush. */
+export function drawFriendFace() {
+  const { canvas, g } = sheet(64, 64);
+  g.fillStyle = '#fff3e0';
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = 'rgba(255, 214, 170, 0.5)';
+  g.fillRect(0, 56, 64, 8);
+  g.fillStyle = '#2c3c52';
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(32 + side * 11, 26, 4, 5, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,0.9)';
+  for (const side of [-1, 1]) g.fillRect(32 + side * 11 - 1, 24, 2, 2);
+  g.strokeStyle = '#2c3c52';
+  g.lineWidth = 3;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.arc(32, 34, 10, 0.18 * Math.PI, 0.82 * Math.PI);
+  g.stroke();
+  for (const side of [-1, 1]) {
+    const flush = g.createRadialGradient(32 + side * 20, 36, 1, 32 + side * 20, 36, 9);
+    flush.addColorStop(0, 'rgba(255,160,180,0.8)');
+    flush.addColorStop(1, 'rgba(255,160,180,0)');
+    g.fillStyle = flush;
+    g.beginPath();
+    g.arc(32 + side * 20, 36, 9, 0, Math.PI * 2);
     g.fill();
   }
   return canvas;

@@ -56,23 +56,23 @@ export const TILE = {
 export const BLOCKS = [
   { name: 'Air', solid: false },
   {
-    name: 'Glade Turf',
+    name: 'Tickly Turf',
     solid: true,
     hardness: 0.5,
     tiles: { top: TILE.grassTop, side: TILE.grassSide, bottom: TILE.dirt },
     sound: 'soft',
   },
-  { name: 'Root Soil', solid: true, hardness: 0.45, tiles: { top: TILE.dirt, side: TILE.dirt, bottom: TILE.dirt }, sound: 'soft' },
-  { name: 'Sky Stone', solid: true, hardness: 0.9, tiles: { top: TILE.stone, side: TILE.stone, bottom: TILE.stone }, sound: 'stone' },
-  { name: 'Cloudstone', solid: true, hardness: 0.35, tiles: { top: TILE.cloud, side: TILE.cloud, bottom: TILE.cloud }, sound: 'soft' },
-  { name: 'Barkwood', solid: true, hardness: 0.75, tiles: { top: TILE.bark, side: TILE.bark, bottom: TILE.bark }, sound: 'wood' },
-  { name: 'Plankwood', solid: true, hardness: 0.65, tiles: { top: TILE.planks, side: TILE.planks, bottom: TILE.planks }, sound: 'wood' },
-  { name: 'Skyleaf', solid: true, hardness: 0.25, tiles: { top: TILE.leaves, side: TILE.leaves, bottom: TILE.leaves }, sound: 'soft' },
-  { name: 'Emberstone', solid: true, hardness: 0.8, tiles: { top: TILE.ember, side: TILE.ember, bottom: TILE.ember }, sound: 'stone' },
-  { name: 'Pale Frost', solid: true, hardness: 0.7, tiles: { top: TILE.frost, side: TILE.frost, bottom: TILE.frost }, sound: 'stone' },
-  { name: 'Prism Crystal', solid: true, hardness: 1.1, tiles: { top: TILE.crystal, side: TILE.crystal, bottom: TILE.crystal }, sound: 'crystal', glow: true },
-  { name: 'Shard Vein', solid: true, hardness: 1.4, tiles: { top: TILE.shardOre, side: TILE.shardOre, bottom: TILE.shardOre }, sound: 'crystal', glow: true },
-  { name: 'Seam Stone', solid: true, hardness: 1.6, tiles: { top: TILE.seam, side: TILE.seam, bottom: TILE.seam }, sound: 'stone', glow: true },
+  { name: 'Wormy Dirt', solid: true, hardness: 0.45, tiles: { top: TILE.dirt, side: TILE.dirt, bottom: TILE.dirt }, sound: 'soft' },
+  { name: 'Grumble Stone', solid: true, hardness: 0.9, tiles: { top: TILE.stone, side: TILE.stone, bottom: TILE.stone }, sound: 'stone' },
+  { name: 'Squishy Cloud', solid: true, hardness: 0.35, tiles: { top: TILE.cloud, side: TILE.cloud, bottom: TILE.cloud }, sound: 'soft' },
+  { name: 'Ouch Bark', solid: true, hardness: 0.75, tiles: { top: TILE.bark, side: TILE.bark, bottom: TILE.bark }, sound: 'wood' },
+  { name: 'Wobbly Planks', solid: true, hardness: 0.65, tiles: { top: TILE.planks, side: TILE.planks, bottom: TILE.planks }, sound: 'wood' },
+  { name: 'Giggly Leaves', solid: true, hardness: 0.25, tiles: { top: TILE.leaves, side: TILE.leaves, bottom: TILE.leaves }, sound: 'soft' },
+  { name: 'Spicy Ember', solid: true, hardness: 0.8, tiles: { top: TILE.ember, side: TILE.ember, bottom: TILE.ember }, sound: 'stone' },
+  { name: 'Sneezy Frost', solid: true, hardness: 0.7, tiles: { top: TILE.frost, side: TILE.frost, bottom: TILE.frost }, sound: 'stone' },
+  { name: 'Sparkle Crystal', solid: true, hardness: 1.1, tiles: { top: TILE.crystal, side: TILE.crystal, bottom: TILE.crystal }, sound: 'crystal', glow: true },
+  { name: 'Shard Sprinkles', solid: true, hardness: 1.4, tiles: { top: TILE.shardOre, side: TILE.shardOre, bottom: TILE.shardOre }, sound: 'crystal', glow: true },
+  { name: 'Boing Stone', solid: true, hardness: 1.6, tiles: { top: TILE.seam, side: TILE.seam, bottom: TILE.seam }, sound: 'stone', glow: true },
 ];
 
 /** The nine blocks the player carries and places, in hotbar order (keys 1 to 9). */
@@ -102,6 +102,21 @@ export const CAMERA = { distance: 6.4, height: 0.6, minPitch: -0.95, maxPitch: 1
 export const FLIP = { flash: 1.6 };
 
 /** Colours shared with the sky and the interface. */
+/**
+ * Playful lines the isles whisper in the HUD, taken in turn: the first flip always says the one the
+ * sky is proudest of.
+ */
+export const QUIPS = {
+  flip: [
+    'Jatuh ke atas itu seru!',
+    'Down is up now. Boing.',
+    'Your boots are standing on the sky',
+    'Gravity stepped out for a snack',
+  ],
+  shard: ['Ooh, shiny!', 'Puff approves', 'Shiny! Puff is thrilled'],
+  fall: ['Boing! The clouds caught you', 'That was not a shortcut', 'Flap harder next time'],
+};
+
 export const PALETTE = {
   skyTop: '#1f6fd0',
   skyMid: '#6fb7ee',

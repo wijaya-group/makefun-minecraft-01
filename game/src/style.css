@@ -205,6 +205,17 @@ html, body {
   opacity: 0;
   pointer-events: none;
 }
+.flip-banner .flip-title { display: block; }
+.flip-banner em {
+  display: block;
+  margin-top: 0.05em;
+  font-size: 0.32em;
+  font-style: normal;
+  letter-spacing: 0.1em;
+  color: #ffe9a0;
+  -webkit-text-stroke: 0.06em rgba(8, 22, 40, 0.75);
+  text-shadow: 0 0.08em 0.2em rgba(8, 22, 40, 0.55);
+}
 .flip-banner.show { animation: flip-in 1500ms ease forwards; }
 @keyframes flip-in {
   0% { opacity: 0; transform: translate(-50%, -0.8em) rotate(-4deg) scale(0.9); }

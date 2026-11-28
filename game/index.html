@@ -32,7 +32,7 @@
 
     <div id="crosshair" class="crosshair"><span></span><span></span></div>
     <div id="toast" class="toast"></div>
-    <div id="flip-banner" class="flip-banner">Gravity flipped</div>
+    <div id="flip-banner" class="flip-banner"><span class="flip-title">Gravity flipped!</span><em id="flip-quip">Jatuh ke atas itu seru!</em></div>
     <div id="hotbar" class="hotbar" aria-label="blocks you carry"></div>
   </div>
 
@@ -43,7 +43,7 @@
       <p class="eyebrow">A sky archipelago you can turn over</p>
       <h1>UPSIDE<br><span>ISLES</span></h1>
       <p class="tagline">Mine the sky. Build upside down.</p>
-      <p class="blurb">Six shards are scattered across seven floating isles. Gather them, climb the Crown, and mind the seams where gravity lets go — under an isle, down is up.</p>
+      <p class="blurb">Six shards are scattered across seven floating isles. Gather them, climb the Crown, and mind the seams where gravity lets go — under an isle, down is up. Puff, a small cloud with strong opinions, follows you the whole way and gets dizzy every time.</p>
       <div class="controls">
         <span><b>WASD</b> walk</span>
         <span><b>Mouse</b> look</span>
@@ -56,7 +56,7 @@
         <span><b>R</b> start over</span>
       </div>
       <button id="play-button" class="button" type="button">Enter the isles</button>
-      <p class="hint">Click the window to catch the mouse. Three hearts, six shards, one crown.</p>
+      <p class="hint">Click the window to catch the mouse. Three hearts, six shards, one crown, one very excited cloud.</p>
     </div>
   </section>
 
@@ -72,7 +72,7 @@
   <section id="lose-screen" class="screen hidden">
     <div class="card">
       <h2>Out of hearts</h2>
-      <p>The clouds swallowed you three times. The isles stay where they are, ready for another run.</p>
+      <p>The clouds bounced you back three times. Puff is pretending not to laugh. The isles are still exactly where you left them.</p>
       <div class="stats">
         <span>Time <b id="stat-time">0:00</b></span>
         <span>Blocks mined <b id="stat-mined">0</b></span>
@@ -88,7 +88,7 @@
     <div class="card win">
       <p class="eyebrow">Six shards, one crown</p>
       <h2>Isle Crowned</h2>
-      <p>The Crown Isle's beacon burns again, and the seams settle. You mined the sky and built it upside down.</p>
+      <p>The Crown Isle's beacon burns again and the seams go quiet. You mined the sky, built it upside down, and Puff is doing loop-the-loops around the crown.</p>
       <div class="stats">
         <span>Time <b id="stat-time-win">0:00</b></span>
         <span>Blocks mined <b id="stat-mined-win">0</b></span>
@@ -103,7 +103,7 @@
   <section id="pack-screen" class="screen hidden pack-screen">
     <div class="card pack">
       <h2>Pack</h2>
-      <p class="hint">Blocks you have mined. Pick a pocket with 1–9, close with E.</p>
+      <p class="hint">Blocks you have mined. Pick a pocket with 1–9, close with E. Puff is not allowed in the pack.</p>
       <div id="pack-list" class="pack-list"></div>
       <button id="mute-button" class="button ghost" type="button">Toggle sound</button>
     </div>

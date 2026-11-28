@@ -4,9 +4,10 @@
 // and the camera, rolled to whichever way gravity points.
 import { CAMERA, SHARDS, VIEW } from './config.js';
 import { createChunkRenderer, chunkMaterials } from './mesher.js';
+import { createPuff } from './puff.js';
 import {
-  drawBlockAtlas, drawCloudPuff, drawCrackSheet, drawGlow, drawSkyGradient, toTexture,
-  atlasDataUrl, TILE_SIZE, ATLAS_COLS, ATLAS_ROWS,
+  drawBlockAtlas, drawCloudFace, drawCloudPuff, drawCrackSheet, drawFriendFace, drawGlow,
+  drawSkyGradient, toTexture, atlasDataUrl, TILE_SIZE, ATLAS_COLS, ATLAS_ROWS,
 } from './textures.js';
 
 const THREE = window.THREE;
@@ -35,7 +36,7 @@ export function createScene(canvas, world, avatar) {
   renderer.setClearColor(0x9fd8ff);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xcbeaff, 130, 560);
+  scene.fog = new THREE.Fog(0xdff0ff, 150, 600);
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, window.innerWidth / window.innerHeight, 0.08, 1600);
   scene.add(camera);
 
@@ -51,8 +52,8 @@ export function createScene(canvas, world, avatar) {
   window.addEventListener('resize', resize);
   resize();
 
-  scene.add(new THREE.HemisphereLight(0xd8f1ff, 0x6a7f9c, 1.05));
-  const sunLight = new THREE.DirectionalLight(0xfff2cf, 1.25);
+  scene.add(new THREE.HemisphereLight(0xffeccd, 0x93a6bd, 1.14));
+  const sunLight = new THREE.DirectionalLight(0xffe8b4, 1.32);
   sunLight.position.set(0.45, 0.78, -0.42).multiplyScalar(100);
   scene.add(sunLight);
   const rimLight = new THREE.DirectionalLight(0x9fd2ff, 0.35);
@@ -105,6 +106,84 @@ export function createScene(canvas, world, avatar) {
     puff.rotation.z = (i % 7) * 0.6;
     clouds.push({ mesh: puff, drift: 0.5 + (i % 5) * 0.14, start: puff.position.x });
     cloudGroup.add(puff);
+  }
+
+  // Smiling clouds: big soft puffballs with faces, drifting inside the archipelago.
+  const cloudFaceTexture = toTexture(drawCloudFace());
+  const smilingClouds = [];
+  // One smiling neighbour beside every isle, plus a pair floating over the open sky.
+  const smileSpots = world.isles.map((isle, index) => {
+    const angle = index * 1.31 + 0.6;
+    const distance = isle.r + 42;
+    return [isle.cx + Math.cos(angle) * distance, isle.walk + 14 + (index % 3) * 6, isle.cz + Math.sin(angle) * distance];
+  });
+  smileSpots.push([28, 64, 80], [166, 100, 54]);
+  smileSpots.forEach(([x, y, z], index) => {
+    const material = new THREE.SpriteMaterial({ map: cloudFaceTexture, transparent: true, opacity: 0.96, depthWrite: false, fog: false });
+    const sprite = new THREE.Sprite(material);
+    const size = 20 + ((index * 7) % 3) * 4;
+    sprite.scale.set(size, size * 0.62, 1);
+    sprite.position.set(x, y, z);
+    smilingClouds.push({ mesh: sprite, base: new THREE.Vector3(x, y, z), drift: 2.2 + (index % 4) * 0.9, phase: index * 0.8 });
+    scene.add(sprite);
+  });
+
+  // Buddy blocks: little marshmallow cubes with friendly faces on every side, standing about the
+  // isles to keep an eye on things. They sit on the ground, so they read from any angle.
+  const friendTexture = toTexture(drawFriendFace());
+  const friendFace = new THREE.MeshBasicMaterial({ map: friendTexture });
+  const friendPlain = new THREE.MeshLambertMaterial({ color: '#fff3e0' });
+  const friendMaterials = [friendFace, friendFace, friendPlain, friendPlain, friendFace, friendFace];
+  const friendGeometry = new THREE.BoxGeometry(0.86, 0.86, 0.86);
+  const friends = [];
+
+  /** Stand a buddy on the ground at a block column, hanging from it when gravity is the other way. */
+  function makeBuddy(bx, surface, bz, up) {
+    if (world.isSolid(bx, surface + up, bz) || world.isSolid(bx, surface + up * 2, bz)) return null;
+    const buddy = new THREE.Mesh(friendGeometry, friendMaterials);
+    const base = up > 0 ? surface + 1 : surface;
+    buddy.position.set(bx + 0.5, base + up * 0.44, bz + 0.5);
+    buddy.rotation.y = (bx * 1.7 + bz * 2.3) % (Math.PI * 2);
+    scene.add(buddy);
+    friends.push(buddy);
+    return buddy;
+  }
+
+  /** Put a buddy on whatever ground is under a point, for staging a scene. */
+  function addBuddyNear(x, y, z, up = 1) {
+    const bx = Math.floor(x);
+    const bz = Math.floor(z);
+    const base = Math.floor(y);
+    const offsets = [];
+    if (up > 0) for (let dy = 4; dy >= -6; dy -= 1) offsets.push(dy);
+    else for (let dy = -6; dy <= 4; dy += 1) offsets.push(dy);
+    for (const dy of offsets) {
+      const wy = base + dy;
+      if (!world.isSolid(bx, wy, bz)) continue;
+      const found = makeBuddy(bx, wy, bz, up);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  for (const isle of world.isles) {
+    const up = isle.inverted ? -1 : 1;
+    for (let i = 0; i < 2; i += 1) {
+      const angle = isle.index * 1.7 + i * 2.6;
+      const reach = isle.r * (0.3 + i * 0.28);
+      const bx = Math.round(isle.cx + Math.cos(angle) * reach);
+      const bz = Math.round(isle.cz + Math.sin(angle) * reach);
+      if (isle.pedestal && Math.hypot(bx - isle.pedestal.x, bz - isle.pedestal.z) < 2) continue;
+      if (isle.pad && Math.hypot(bx + 0.5 - isle.pad.x, bz + 0.5 - isle.pad.z) < isle.pad.r + 2) continue;
+      let surface = null;
+      if (isle.inverted) {
+        for (let y = isle.walk - 9; y <= isle.walk; y += 1) if (world.isSolid(bx, y, bz)) { surface = y; break; }
+        if (surface !== null) makeBuddy(bx, surface, bz, -1);
+      } else {
+        for (let y = isle.walk + 6; y >= isle.walk - 9; y -= 1) if (world.isSolid(bx, y, bz)) { surface = y; break; }
+        if (surface !== null) makeBuddy(bx, surface, bz, 1);
+      }
+    }
   }
 
   const materials = chunkMaterials(atlas);
@@ -257,6 +336,10 @@ export function createScene(canvas, world, avatar) {
   const explorer = avatar;
   if (explorer) scene.add(explorer.group);
 
+  // Puff the cloud creature, who follows the explorer and reacts to everything worth reacting to.
+  const puff = createPuff();
+  scene.add(puff.group);
+
   let clock = 0;
 
   /** Draw the shard's highlight and crack for the block the crosshair is on. */
@@ -295,7 +378,7 @@ export function createScene(canvas, world, avatar) {
     const state = player.state;
     const up = player.upVector();
     const facing = moving ? state.facing : player.camera.yaw + Math.PI;
-    explorer.pose(state.x, state.y, state.z, up, facing, moving, state.walkPhase);
+    explorer.pose(state.x, state.y, state.z, up, facing, moving, state.walkPhase, clock);
     explorer.group.visible = true;
   }
 
@@ -326,6 +409,10 @@ export function createScene(canvas, world, avatar) {
       visual.halo.material.opacity = 0.7 + Math.sin(clock * 2.2) * 0.15;
       visual.pillar.material.opacity = 0.16 + Math.sin(clock * 1.3) * 0.05;
     }
+    for (const cloud of smilingClouds) {
+      cloud.mesh.position.x = cloud.base.x + Math.sin(clock * 0.06 * cloud.drift + cloud.phase) * 6;
+      cloud.mesh.position.y = cloud.base.y + Math.sin(clock * 0.35 + cloud.phase) * 0.8;
+    }
     crownVisuals.ring.rotation.z += dt * 0.6;
     crownVisuals.halo.material.opacity = (crownVisuals.powered ? 0.72 : 0.42) + Math.sin(clock * 2) * 0.06;
     for (const haze of liftHaze) haze.material.opacity = 0.07 + Math.sin(clock * 1.7) * 0.025;
@@ -346,6 +433,10 @@ export function createScene(canvas, world, avatar) {
     chunkRenderer,
     shardVisuals,
     crownVisuals,
+    puff,
+    smilingClouds,
+    friends,
+    addBuddyNear,
     buildWorld: () => chunkRenderer.buildAll(),
     flush: () => chunkRenderer.flush(),
     showTarget,

@@ -162,6 +162,11 @@ export function createUi({ atlasUrl, onStart, onRestart, onResume, onMute }) {
       toast.className = `toast show ${tone}`;
       toastTimer = ms;
     },
+    /** The small line under the banner: whatever cheeky thing the sky is saying this time. */
+    setFlipQuip(text) {
+      const quip = el('flip-quip');
+      if (quip) quip.textContent = text;
+    },
     flipBanner(hold = false) {
       banner.classList.remove('show');
       // restart the animation even when flips come quickly

@@ -1,7 +1,7 @@
 // The rules of a run: one explorer, seven isles, six shards and three hearts. This is where the
 // world, the body, the crosshair, the pockets, the sound and the interface meet — a shard taken,
 // a fall into the clouds, the crown lit, and the clock that stops when the run does.
-import { BLOCKS, HEARTS, SHARDS, STARTING_BLOCKS, AIR, HOTBAR, STEP } from './config.js';
+import { BLOCKS, HEARTS, SHARDS, STARTING_BLOCKS, AIR, HOTBAR, STEP, QUIPS } from './config.js';
 import { createWorld } from './world.js';
 import { createPlayer, createAvatar } from './player.js';
 import { createInteraction } from './interaction.js';
@@ -48,6 +48,8 @@ export function createGame(canvas) {
     onResume: () => resume(),
     onMute: () => audio.setMuted(!audio.isMuted()),
   });
+
+  let flipCount = 0;
 
   const run = {
     mode: MODE_TITLE,
@@ -175,7 +177,7 @@ export function createGame(canvas) {
     }
     const isle = player.state.lastIsle ?? world.start;
     player.place(world.spawnPoint(isle));
-    ui.showToast(`Caught by the clouds · ${run.hearts} left`, 'gold', 1700);
+    ui.showToast(`${QUIPS.fall[run.hearts % QUIPS.fall.length]} · ${run.hearts} ${run.hearts === 1 ? 'heart' : 'hearts'} left`, 'gold', 1700);
   }
 
   /** Take any shard the explorer is standing close enough to touch. */
@@ -189,9 +191,14 @@ export function createGame(canvas) {
       shard.collected = true;
       run.shards += 1;
       audio.shard();
+      view.puff.cheer();
       ui.setShards(run.shards);
       ui.flashScreen('rgba(160, 250, 255, 0.55)');
-      ui.showToast(run.shards === SHARDS ? 'Every shard! To the Crown' : `Sky shard ${run.shards} of ${SHARDS}`, 'shard', 2000);
+      ui.showToast(
+        run.shards === SHARDS ? 'Every shard! Puff is doing loops' : `Sky shard ${run.shards} of ${SHARDS} · ${QUIPS.shard[run.shards % QUIPS.shard.length]}`,
+        'shard',
+        2000,
+      );
       view.burst(shard.x, shard.y, shard.z, 0x9cf7ff, 16, 4.5);
     }
   }
@@ -296,8 +303,11 @@ export function createGame(canvas) {
     const wasOnGround = player.state.onGround;
     player.update(dt, controls);
     if (player.state.flipped) {
-      audio.flip();
+      audio.boing();
       ui.setGravity(player.state.grav === 1);
+      ui.setFlipQuip(QUIPS.flip[flipCount % QUIPS.flip.length]);
+      flipCount += 1;
+      view.puff.dizzy();
       ui.flipBanner();
       ui.flashScreen(player.state.grav === 1 ? 'rgba(160, 250, 255, 0.45)' : 'rgba(255, 226, 150, 0.4)');
     }
@@ -336,6 +346,7 @@ export function createGame(canvas) {
     }
     const moving = Math.hypot(player.state.vx, player.state.vz) > 0.4 && player.state.onGround;
     view.poseExplorer(player, moving);
+    view.puff.update(dt, player, view.camera);
     const target = run.shotTarget ?? run.lastHit;
     const stage = run.shotTarget ? run.shotTarget.stage : interaction.mining.stage;
     view.showTarget(target, stage);
@@ -354,7 +365,7 @@ export function createGame(canvas) {
   }
 
   return {
-    world, view, player, inventory, interaction, ui, audio, input, run,
+    world, view, player, inventory, interaction, ui, audio, input, run, puff: view.puff,
     boot, start, restart, update, render, refreshHud, aimAt, goalReadout, resetRun, formatTime,
     MODES: { MODE_TITLE, MODE_PLAY, MODE_PAUSED, MODE_LOST, MODE_WON },
   };

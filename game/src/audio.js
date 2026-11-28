@@ -93,6 +93,36 @@ export function createAudio() {
     burst({ duration: 0.4, gain: 0.12, frequency: 700, q: 0.6 });
   }
 
+  /** A springy boing: up fast, then wobbling back down, for when gravity lets go. */
+  function boing() {
+    const ctx = ensure();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    const wobble = ctx.createOscillator();
+    const wobbleGain = ctx.createGain();
+    const start = ctx.currentTime;
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(170, start);
+    osc.frequency.exponentialRampToValueAtTime(780, start + 0.17);
+    osc.frequency.exponentialRampToValueAtTime(230, start + 0.66);
+    wobble.type = 'sine';
+    wobble.frequency.setValueAtTime(24, start);
+    wobble.frequency.linearRampToValueAtTime(9, start + 0.62);
+    wobbleGain.gain.value = 52;
+    wobble.connect(wobbleGain).connect(osc.frequency);
+    amp.gain.setValueAtTime(0.0001, start);
+    amp.gain.exponentialRampToValueAtTime(0.24, start + 0.025);
+    amp.gain.exponentialRampToValueAtTime(0.0001, start + 0.64);
+    osc.connect(amp).connect(master);
+    osc.start(start);
+    wobble.start(start);
+    osc.stop(start + 0.68);
+    wobble.stop(start + 0.68);
+    // a little rubbery knock underneath
+    tone({ type: 'triangle', from: 150, to: 90, duration: 0.16, gain: 0.14 });
+  }
+
   function shard() {
     [0, 0.09, 0.18, 0.28].forEach((delay, index) => {
       tone({ type: 'triangle', from: 660 * Math.pow(1.26, index), duration: 0.3, gain: 0.2, delay });
@@ -135,5 +165,5 @@ export function createAudio() {
     return muted;
   }
 
-  return { ensure, dig, place, jump, flip, shard, hurt, win, lose, click, step, setMuted, isMuted };
+  return { ensure, dig, place, jump, flip, boing, shard, hurt, win, lose, click, step, setMuted, isMuted };
 }

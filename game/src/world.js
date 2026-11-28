@@ -15,7 +15,7 @@ export const ISLANDS = [
   { id: 'fernstep', name: 'Fernstep', biome: 'verdant', cx: 38, cz: 12, r: 12, walk: 76, depth: 10, shard: 1 },
   { id: 'emberspire', name: 'Ember Spire', biome: 'ember', cx: 70, cz: -14, r: 13, walk: 70, depth: 13, shard: 2 },
   { id: 'anchorbase', name: 'Anchorbase', biome: 'verdant', cx: 26, cz: 44, r: 13, walk: 62, depth: 11, shard: 3 },
-  { id: 'halorock', name: 'Halo Rock', biome: 'frost', cx: 46, cz: 58, r: 12, walk: 87, depth: 12, shard: 4, inverted: true },
+  { id: 'halorock', name: 'Halo Rock', biome: 'frost', cx: 44, cz: 56, r: 12, walk: 87, depth: 12, shard: 4, inverted: true },
   { id: 'rimecrown', name: 'Rimecrown', biome: 'frost', cx: 74, cz: 66, r: 14, walk: 74, depth: 11, shard: 5 },
   { id: 'crownisle', name: 'Crown Isle', biome: 'verdant', cx: 112, cz: 88, r: 18, walk: 80, depth: 15, crown: true },
 ];
@@ -36,7 +36,7 @@ const BRIDGES = [
 
 /** The lift pad on the isle under an upside-down isle: a marked ring that carries you up to it. */
 const LIFTS = [
-  { from: 'anchorbase', to: 'halorock', radius: 4.2 },
+  { from: 'anchorbase', to: 'halorock', radius: 3.4 },
 ];
 
 const CHUNK_VOLUME = CHUNK * CHUNK * CHUNK;
@@ -122,8 +122,10 @@ export function createWorld() {
     const to = byId.get(spec.to);
     if (!from || !to) continue;
     const angle = Math.atan2(to.cz - from.cz, to.cx - from.cx);
-    const padX = Math.round(from.cx + Math.cos(angle) * from.r * 0.52);
-    const padZ = Math.round(from.cz + Math.sin(angle) * from.r * 0.52);
+    // The pad stands on the lower isle but under the rim of the one above, so the seam lifts a
+    // walker straight into that isle's underside instead of leaving them in open sky.
+    const padX = Math.round(from.cx + Math.cos(angle) * from.r * 0.72);
+    const padZ = Math.round(from.cz + Math.sin(angle) * from.r * 0.72);
     from.pad = { x: padX + 0.5, z: padZ + 0.5, r: spec.radius };
     const lift = {
       id: `${from.id}-lift`,
@@ -185,25 +187,69 @@ export function createWorld() {
     isle.pedestal = { x, z };
   }
 
-  /** A tree: a bark trunk with a leafy crown, seeded to the isle so it never moves. */
+  /**
+   * A tree with a sense of humour: the trunk leans, and the crown is one of five silly shapes — a
+   * puffball, a mushroom cap, a lollipop, a pointy party hat or a cloud that lost its other half.
+   */
   function tree(isle, x, z) {
     const span = isleColumn(isle, x, z);
     if (!span) return;
     const random = createRandom(hash01(x, z, isle.index, SEED));
-    const height = 4 + Math.floor(random() * 3);
     const up = isle.inverted ? -1 : 1;
     const base = isle.inverted ? span.bottom - 1 : span.top + 1;
+    const shape = ['puff', 'mushroom', 'lollipop', 'hat', 'cloud'][Math.floor(random() * 5)];
+    const height = (shape === 'mushroom' ? 4 : 4) + Math.floor(random() * 4);
+    const lean = Math.round((random() - 0.5) * 2);
     const voxels = [];
-    for (let i = 0; i < height; i += 1) voxels.push({ x, y: base + up * i, z, id: BARK });
+    for (let i = 0; i < height; i += 1) {
+      const drift = Math.round(lean * Math.pow(i / height, 2));
+      voxels.push({ x: x + drift, y: base + up * i, z, id: BARK });
+    }
+    const cx = x + lean;
     const crownY = base + up * height;
-    const radius = 2 + (height > 5 ? 1 : 0);
-    for (let dx = -radius; dx <= radius; dx += 1) {
-      for (let dz = -radius; dz <= radius; dz += 1) {
-        for (let dy = -1; dy <= 2; dy += 1) {
-          const spread = Math.abs(dx) + Math.abs(dz) + Math.abs(dy);
-          if (spread > radius + 2) continue;
-          if (spread === radius + 2 && random() > 0.35) continue;
-          voxels.push({ x: x + dx, y: crownY + up * dy, z: z + dz, id: LEAVES });
+    const leaf = (dx, dy, dz) => voxels.push({ x: cx + dx, y: crownY + up * dy, z: z + dz, id: LEAVES });
+
+    if (shape === 'puff' || shape === 'lollipop') {
+      const radius = shape === 'puff' ? 2 + (height > 6 ? 1 : 0) : 2;
+      for (let dx = -radius; dx <= radius; dx += 1) {
+        for (let dz = -radius; dz <= radius; dz += 1) {
+          for (let dy = -1; dy <= 2; dy += 1) {
+            const spread = Math.abs(dx) + Math.abs(dz) + Math.abs(dy) * (shape === 'puff' ? 1 : 1.6);
+            if (spread > radius + 2) continue;
+            if (spread === radius + 2 && random() > 0.35) continue;
+            leaf(dx, dy, dz);
+          }
+        }
+      }
+    } else if (shape === 'mushroom') {
+      // a wide flat cap with a wobbly rim
+      for (let dx = -3; dx <= 3; dx += 1) {
+        for (let dz = -3; dz <= 3; dz += 1) {
+          if (Math.abs(dx) + Math.abs(dz) > 4) continue;
+          leaf(dx, 0, dz);
+          if (Math.abs(dx) + Math.abs(dz) <= 2) leaf(dx, 1, dz);
+        }
+      }
+    } else if (shape === 'hat') {
+      // a party hat, four blocks tall
+      [3, 2, 2, 1, 0].forEach((radius, dy) => {
+        for (let dx = -radius; dx <= radius; dx += 1) {
+          for (let dz = -radius; dz <= radius; dz += 1) {
+            if (Math.abs(dx) + Math.abs(dz) > radius + 1) continue;
+            leaf(dx, dy, dz);
+          }
+        }
+      });
+    } else {
+      // two lobes drifting apart, like a cloud that lost its other half
+      for (const [ox, oy, oz] of [[0, 0, 0], [3, 1, 1]]) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          for (let dz = -1; dz <= 1; dz += 1) {
+            for (let dy = -1; dy <= 1; dy += 1) {
+              if (Math.abs(dx) + Math.abs(dz) + Math.abs(dy) > 2) continue;
+              leaf(ox + dx, oy + dy, oz + dz);
+            }
+          }
         }
       }
     }

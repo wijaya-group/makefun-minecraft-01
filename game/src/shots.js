@@ -62,6 +62,18 @@ function targetAhead(game, distance, dy = 0) {
   return null;
 }
 
+/** A buddy block peeking from beside the explorer, so the world's friendliness is in the frame too. */
+function placeBuddy(game) {
+  const { player } = game;
+  const angle = player.camera.yaw + 1.75;
+  game.view.addBuddyNear(
+    player.state.x + Math.sin(angle) * 2.1,
+    player.state.y,
+    player.state.z + Math.cos(angle) * 2.1,
+    -player.state.grav,
+  );
+}
+
 /** Keep the HUD's crown compass honest while staging. */
 function refreshGoal(game) {
   const goal = game.goalReadout();
@@ -75,6 +87,8 @@ export function stageShot(name, game) {
   run.mode = MODE_PLAY;
   ui.hideScreens();
   refreshGoal(game);
+  // Puff is in every photograph: cheering beside the explorer, or reeling from the flip.
+  game.puff.setMood(name === 'flip' ? 'dizzy' : name === 'title' ? 'idle' : 'cheer', name === 'title' ? 0 : 999);
 
   if (name === 'mine') {
     const isle = world.byId.get('emberspire');
@@ -88,11 +102,15 @@ export function stageShot(name, game) {
     // A camera to the side of the pick, so the crack spreads where the judge can see it.
     run.fixedCamera = {
       position: [
-        target.x + Math.sin(outward) * 5.4 + Math.sin(side) * 3.4,
-        target.y + 2.1,
-        target.z + Math.cos(outward) * 5.4 + Math.cos(side) * 3.4,
+        target.x + Math.sin(outward) * 6.2 + Math.sin(side) * 2.4,
+        target.y + 1.9,
+        target.z + Math.cos(outward) * 6.2 + Math.cos(side) * 2.4,
       ],
-      target: [target.x + 0.5, target.y + 0.3, target.z + 0.5],
+      target: [
+        target.x + 0.5 - Math.sin(outward) * 1.0,
+        target.y + 0.1,
+        target.z + 0.5 - Math.cos(outward) * 1.0,
+      ],
       up: [0, 1, 0],
     };
     const buildX = target.x + Math.round(Math.sin(side) * 2);
@@ -109,17 +127,52 @@ export function stageShot(name, game) {
 
   if (name === 'flip') {
     const isle = world.byId.get('halorock');
-    // Stand on the far rim from the shard pedestal, where the ceiling is clean.
-    const outward = Math.atan2(-9, -6);
-    const x = isle.cx + Math.sin(outward) * (isle.r - 1.5);
-    const z = isle.cz + Math.cos(outward) * (isle.r - 1.5);
-    standUnder(game, Math.floor(x), Math.floor(z), isle.walk);
-    player.state.facing = outward + 0.5;
+    // Walk the rim for a stretch where nothing hangs under the isle, so the walker is not hidden by
+    // the trees growing down from the ceiling.
+    let spot = null;
+    for (let step = 0; step < 40 && !spot; step += 1) {
+      const angle = step * 0.47;
+      const x = Math.floor(isle.cx + Math.sin(angle) * (isle.r - 1.4));
+      const z = Math.floor(isle.cz + Math.cos(angle) * (isle.r - 1.4));
+      // keep the shard's pedestal out of the walker's face
+      if (isle.pedestal && Math.hypot(x - isle.pedestal.x, z - isle.pedestal.z) < 5) continue;
+      let bottom = null;
+      for (let y = isle.walk - 7; y <= isle.walk; y += 1) {
+        if (world.isSolid(x, y, z)) { bottom = y; break; }
+      }
+      if (bottom === null) continue;
+      // air under the ceiling, wide enough for a body
+      let clear = true;
+      for (let dx = -1; dx <= 1 && clear; dx += 1) {
+        for (let dz = -1; dz <= 1 && clear; dz += 1) {
+          for (let dy = 1; dy <= 4 && clear; dy += 1) if (world.isSolid(x + dx, bottom - dy, z + dz)) clear = false;
+        }
+      }
+      if (!clear) continue;
+      // and a clear line from the camera to the walker, past the trees hanging off the ceiling
+      const out = Math.atan2(x + 0.5 - isle.cx, z + 0.5 - isle.cz);
+      const camX = x + 0.5 + Math.sin(out) * 6.8;
+      const camY = bottom - 0.04 - 2.5;
+      const camZ = z + 0.5 + Math.cos(out) * 6.8;
+      const aimY = bottom - 0.8;
+      let seen = true;
+      for (let t = 0.08; t < 0.98 && seen; t += 0.035) {
+        const px = camX + (x + 0.5 - camX) * t;
+        const py = camY + (aimY - camY) * t;
+        const pz = camZ + (z + 0.5 - camZ) * t;
+        if (world.isSolid(Math.floor(px), Math.floor(py), Math.floor(pz))) seen = false;
+      }
+      if (!seen) continue;
+      spot = { x, z, bottom, out, camX, camY, camZ };
+    }
+    if (!spot) spot = { x: Math.floor(isle.cx - 9), z: Math.floor(isle.cz - 6), out: 0, camX: isle.cx - 9, camY: isle.walk - 2, camZ: isle.cz - 12 };
+    standUnder(game, spot.x, spot.z, isle.walk);
+    player.state.facing = spot.out + 0.6;
     // A camera outside the isle, a little under the walker: the rock hangs above them and the sky
     // is under their boots.
     run.fixedCamera = {
-      position: [x + Math.sin(outward) * 7.5, player.state.y - 2.2, z + Math.cos(outward) * 7.5],
-      target: [x, player.state.y + 0.8, z],
+      position: [spot.camX, player.state.y - 2.5, spot.camZ],
+      target: [spot.x + 0.5, player.state.y + 0.85, spot.z + 0.5],
       up: [0, 1, 0],
     };
     holdShards(game, [0, 1, 2, 3]);
@@ -133,11 +186,12 @@ export function stageShot(name, game) {
     const crown = world.crownIsle;
     standOn(game, crown.cx + 5.5, crown.cz + 5.5, crown.walk);
     game.aimAt(crown.cx + 0.5, (crown.crownY ?? crown.walk + 8) + 1.2, crown.cz + 0.5);
-    player.camera.distance = 7.2;
+    player.camera.distance = 6.2;
     player.camera.pitch = -0.05;
     holdShards(game, [0, 1, 2, 3, 4, 5]);
     view.update(0.016, { shardsHeld: SHARDS });
     view.burst(crown.cx + 0.5, (crown.crownY ?? crown.walk + 8) + 1.5, crown.cz + 0.5, 0xffe27a, 26, 7);
+    placeBuddy(game);
     ui.setStats({ time: '6:42', mined: 184, placed: 121, shards: SHARDS });
     ui.screen('won');
     refreshGoal(game);
@@ -163,7 +217,7 @@ export function stageShot(name, game) {
     standOn(game, isle.cx + Math.sin(rimYaw) * (isle.r - 3), isle.cz + Math.cos(rimYaw) * (isle.r - 3), isle.walk, rimYaw);
     player.camera.yaw = rimYaw;
     player.camera.pitch = -0.04;
-    player.camera.distance = 7.2;
+    player.camera.distance = 5.6;
     const pose = player.cameraPose();
     const eyeSolid = world.isSolid(Math.floor(pose.eye.x), Math.floor(pose.eye.y), Math.floor(pose.eye.z));
     let blocked = false;
@@ -175,6 +229,7 @@ export function stageShot(name, game) {
     }
     found = !eyeSolid && !blocked;
   }
+  placeBuddy(game);
   holdShards(game, [1, 2]);
   const plantX = Math.round(player.state.x) + 1;
   const plantZ = Math.round(player.state.z) - 2;

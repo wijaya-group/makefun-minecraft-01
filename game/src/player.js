@@ -85,9 +85,13 @@ export function createPlayer(world) {
 
   /** One step of the explorer's body: gravity, walking, jumping, gliding, and where it landed. */
   function update(dt, controls) {
+    // Gravity only turns over once per half second: sitting on the edge of a seam must not make the
+    // world boing back and forth every frame.
+    state.flipCooldown = Math.max(0, (state.flipCooldown ?? 0) - dt);
     const gravity = world.gravityAt(state.x, state.y, state.z);
-    if (gravity !== state.grav) {
+    if (gravity !== state.grav && state.flipCooldown <= 0) {
       state.grav = gravity;
+      state.flipCooldown = 0.6;
       state.vy *= 0.15;
       state.onGround = false;
       state.flipped = true;
@@ -236,43 +240,99 @@ export function createPlayer(world) {
   return { state, camera, place, update, cameraPose, aim, upVector, collides };
 }
 
-/** The little explorer: a scarf, a coat, a pickaxe, and two bright eyes looking where it walks. */
+/**
+ * The little explorer: a round tummy, a great big head, two enormous shiny eyes, a grin, a blush,
+ * a sprout on the crown and a pickaxe. Chibi proportions keep the face readable from across an isle.
+ */
 export function createAvatar() {
   const group = new THREE.Group();
-  const coat = new THREE.MeshLambertMaterial({ color: '#2f6f8f' });
-  const skin = new THREE.MeshLambertMaterial({ color: '#f2c49b' });
+  const coat = new THREE.MeshLambertMaterial({ color: '#4aa8d8' });
+  const skin = new THREE.MeshLambertMaterial({ color: '#ffd7ae' });
   const scarf = new THREE.MeshLambertMaterial({ color: '#ffd35c' });
   const trousers = new THREE.MeshLambertMaterial({ color: '#33415c' });
-  const dark = new THREE.MeshLambertMaterial({ color: '#1b2536' });
+  const ink = new THREE.MeshBasicMaterial({ color: '#2a2233' });
+  const white = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  const blush = new THREE.MeshBasicMaterial({ color: '#ff9fb2' });
+  const sprout = new THREE.MeshLambertMaterial({ color: '#63c05a' });
   const metal = new THREE.MeshLambertMaterial({ color: '#cfdae8' });
+  const wood = new THREE.MeshLambertMaterial({ color: '#8f6640' });
 
-  function box(w, h, d, material, x, y, z) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  function ball(radius, material, x, y, z, sx = 1, sy = 1, sz = 1) {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 18, 14), material);
     mesh.position.set(x, y, z);
+    mesh.scale.set(sx, sy, sz);
     group.add(mesh);
     return mesh;
   }
 
-  box(0.52, 0.6, 0.3, coat, 0, 0.95, 0);
-  box(0.56, 0.12, 0.34, scarf, 0, 1.24, 0);
-  box(0.18, 0.22, 0.1, scarf, 0, 1.2, -0.22);
-  const head = box(0.36, 0.34, 0.34, skin, 0, 1.51, 0);
-  box(0.4, 0.1, 0.38, dark, 0, 1.7, 0);
-  box(0.07, 0.07, 0.02, dark, -0.09, 1.53, 0.18);
-  box(0.07, 0.07, 0.02, dark, 0.09, 1.53, 0.18);
-  const legLeft = box(0.18, 0.62, 0.22, trousers, -0.14, 0.34, 0);
-  const legRight = box(0.18, 0.62, 0.22, trousers, 0.14, 0.34, 0);
-  const armLeft = box(0.14, 0.5, 0.18, coat, -0.34, 0.98, 0);
-  const armRight = box(0.14, 0.5, 0.18, coat, 0.34, 0.98, 0);
-  box(0.2, 0.1, 0.3, dark, -0.14, 0.05, 0.02);
-  box(0.2, 0.1, 0.3, dark, 0.14, 0.05, 0.02);
+  // A round tummy in a bright coat, with a cream belly patch.
+  ball(0.34, coat, 0, 0.66, 0, 1, 0.94, 0.9);
+  const belly = new THREE.Mesh(new THREE.CircleGeometry(0.16, 20), new THREE.MeshLambertMaterial({ color: '#eaf8ff' }));
+  belly.position.set(0, 0.64, 0.318);
+  group.add(belly);
+  // Stubby arms and legs, all of them swingable.
+  const armLeft = ball(0.1, coat, -0.34, 0.72, 0.02, 0.9, 1.6, 0.9);
+  const armRight = ball(0.1, coat, 0.34, 0.72, 0.02, 0.9, 1.6, 0.9);
+  const legLeft = ball(0.12, trousers, -0.14, 0.22, 0, 1, 1.35, 1);
+  const legRight = ball(0.12, trousers, 0.14, 0.22, 0, 1, 1.35, 1);
+  ball(0.11, ink, -0.14, 0.06, 0.05, 1, 0.6, 1.35);
+  ball(0.11, ink, 0.14, 0.06, 0.05, 1, 0.6, 1.35);
+
+  // The scarf, with a tail that flutters behind.
+  const knot = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.055, 8, 22), scarf);
+  knot.position.set(0, 0.86, 0);
+  knot.rotation.x = Math.PI / 2;
+  group.add(knot);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.3, 0.07), scarf);
+  tail.position.set(0.1, 0.98, -0.2);
+  tail.rotation.set(0.5, 0, -0.2);
+  group.add(tail);
+
+  // The head: a big round one, so the face reads across the sky.
+  const headPivot = new THREE.Group();
+  headPivot.position.y = 1.24;
+  group.add(headPivot);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), skin);
+  headPivot.add(head);
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 14), white);
+    eye.position.set(side * 0.15, 0.05, 0.33);
+    eye.scale.set(1, 1.05, 0.6);
+    headPivot.add(eye);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.072, 14, 12), ink);
+    pupil.position.set(side * 0.145, 0.038, 0.4);
+    headPivot.add(pupil);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), white);
+    glint.position.set(side * 0.118, 0.082, 0.468);
+    headPivot.add(glint);
+    const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.072, 16), blush);
+    cheek.position.set(side * 0.274, -0.075, 0.323);
+    cheek.rotation.y = side * 0.7;
+    headPivot.add(cheek);
+  }
+  // A grin, and a sprout on the crown.
+  const grin = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.021, 6, 16, Math.PI), ink);
+  grin.position.set(0, -0.135, 0.405);
+  grin.rotation.z = Math.PI;
+  headPivot.add(grin);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.16, 6), sprout);
+  stem.position.set(0, 0.47, -0.02);
+  headPivot.add(stem);
+  for (const side of [-1, 1]) {
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), sprout);
+    leaf.position.set(side * 0.08, 0.55, -0.02);
+    leaf.scale.set(1, 0.45, 0.5);
+    leaf.rotation.z = side * -0.55;
+    headPivot.add(leaf);
+  }
+
   // A pickaxe in the right hand.
-  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.62, 0.07), new THREE.MeshLambertMaterial({ color: '#8f6640' }));
-  handle.position.set(0.42, 0.92, 0.1);
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.62, 0.07), wood);
+  handle.position.set(0.44, 0.82, 0.08);
   handle.rotation.z = 0.25;
   group.add(handle);
-  const headPick = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.1), metal);
-  headPick.position.set(0.44, 1.24, 0.1);
+  const headPick = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.1), metal);
+  headPick.position.set(0.46, 1.14, 0.08);
   headPick.rotation.z = 0.25;
   group.add(headPick);
 
@@ -281,7 +341,7 @@ export function createAvatar() {
   const flat = new THREE.Vector3();
 
   /** Place the explorer at a point, its head up along `up` and its nose along `facing`. */
-  function pose(x, y, z, up, facing, moving, phase) {
+  function pose(x, y, z, up, facing, moving, phase, time = 0) {
     group.position.set(x, y, z);
     flat.set(Math.sin(facing), 0, Math.cos(facing));
     const rightAxis = new THREE.Vector3().crossVectors(up, flat).normalize();
@@ -293,6 +353,9 @@ export function createAvatar() {
     legRight.rotation.x = -swing * 0.6;
     armLeft.rotation.x = -swing * 0.45;
     armRight.rotation.x = swing * 0.3;
+    // A head that bobs while walking and breathes while standing still.
+    headPivot.position.y = 1.24 + (moving ? Math.abs(Math.sin(phase * 2)) * 0.035 : Math.sin(time * 2.4) * 0.022);
+    headPivot.rotation.z = moving ? Math.sin(phase) * 0.06 : Math.sin(time * 1.3) * 0.03;
     state.phase = phase;
     state.facing = facing;
   }
