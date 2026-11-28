@@ -1,0 +1,6 @@
+[
+  { "name": "1-cover.jpg", "query": "?shot=cover", "scene": "the explorer on the rim of Dawnrest, chain bridges and the isles beyond" },
+  { "name": "2-mining.jpg", "query": "?shot=mine", "scene": "a prism crystal cracked under the pick on Ember Spire, a cloud block just placed beside it" },
+  { "name": "3-gravity-flipped.jpg", "query": "?shot=flip", "scene": "standing on the underside of Halo Rock, sky under the boots" },
+  { "name": "4-isle-crowned.jpg", "query": "?shot=win", "scene": "the Crown Isle beacon lit with six shards in hand" }
+]

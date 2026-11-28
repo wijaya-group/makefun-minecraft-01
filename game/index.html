@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upside Isles — mine the sky, build upside down</title>
+<link rel="stylesheet" href="./src/style.css">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==">
+</head>
+<body>
+<main id="stage">
+  <canvas id="game" width="1280" height="720" aria-label="Upside Isles: a voxel archipelago in the sky where gravity flips"></canvas>
+
+  <div id="hud" class="hud">
+    <div id="hud-left" class="corner">
+      <div id="hearts" class="hearts" aria-label="hearts left"></div>
+      <div id="shard-panel" class="panel-chip">
+        <span class="chip-label">Sky shards</span>
+        <div id="shard-pips" class="pips"></div>
+        <span id="shard-count" class="chip-count">0 / 6</span>
+      </div>
+    </div>
+
+    <div id="hud-right" class="corner right">
+      <div id="gravity-chip" class="gravity">Gravity · down ↓</div>
+      <div id="goal" class="goal">
+        <span id="goal-name">Crown Isle</span>
+        <span id="goal-distance">0 m</span>
+        <span id="compass" class="compass">▲</span>
+      </div>
+    </div>
+
+    <div id="crosshair" class="crosshair"><span></span><span></span></div>
+    <div id="toast" class="toast"></div>
+    <div id="flip-banner" class="flip-banner">Gravity flipped</div>
+    <div id="hotbar" class="hotbar" aria-label="blocks you carry"></div>
+  </div>
+
+  <div id="flash" class="flash"></div>
+
+  <section id="title-screen" class="screen title-screen">
+    <div class="title-card">
+      <p class="eyebrow">A sky archipelago you can turn over</p>
+      <h1>UPSIDE<br><span>ISLES</span></h1>
+      <p class="tagline">Mine the sky. Build upside down.</p>
+      <p class="blurb">Six shards are scattered across seven floating isles. Gather them, climb the Crown, and mind the seams where gravity lets go — under an isle, down is up.</p>
+      <div class="controls">
+        <span><b>WASD</b> walk</span>
+        <span><b>Mouse</b> look</span>
+        <span><b>Space</b> jump, hold in the air to glide</span>
+        <span><b>Left click</b> mine</span>
+        <span><b>Right click</b> build</span>
+        <span><b>1–9</b> pick a block</span>
+        <span><b>E</b> pack</span>
+        <span><b>Esc</b> pause</span>
+        <span><b>R</b> start over</span>
+      </div>
+      <button id="play-button" class="button" type="button">Enter the isles</button>
+      <p class="hint">Click the window to catch the mouse. Three hearts, six shards, one crown.</p>
+    </div>
+  </section>
+
+  <section id="pause-screen" class="screen hidden">
+    <div class="card">
+      <h2>Paused</h2>
+      <p>The isles wait.</p>
+      <button id="resume-button" class="button" type="button">Back to the sky</button>
+      <p class="hint">Esc or click to keep building</p>
+    </div>
+  </section>
+
+  <section id="lose-screen" class="screen hidden">
+    <div class="card">
+      <h2>Out of hearts</h2>
+      <p>The clouds swallowed you three times. The isles stay where they are, ready for another run.</p>
+      <div class="stats">
+        <span>Time <b id="stat-time">0:00</b></span>
+        <span>Blocks mined <b id="stat-mined">0</b></span>
+        <span>Blocks placed <b id="stat-placed">0</b></span>
+        <span>Shards <b id="stat-shards">0 / 6</b></span>
+      </div>
+      <button id="restart-button" class="button" type="button">Try the isles again</button>
+      <p class="hint">R restarts</p>
+    </div>
+  </section>
+
+  <section id="win-screen" class="screen hidden">
+    <div class="card win">
+      <p class="eyebrow">Six shards, one crown</p>
+      <h2>Isle Crowned</h2>
+      <p>The Crown Isle's beacon burns again, and the seams settle. You mined the sky and built it upside down.</p>
+      <div class="stats">
+        <span>Time <b id="stat-time-win">0:00</b></span>
+        <span>Blocks mined <b id="stat-mined-win">0</b></span>
+        <span>Blocks placed <b id="stat-placed-win">0</b></span>
+        <span>Shards <b id="stat-shards-win">6 / 6</b></span>
+      </div>
+      <button id="again-button" class="button" type="button">Another archipelago</button>
+      <p class="hint">R starts a new run</p>
+    </div>
+  </section>
+
+  <section id="pack-screen" class="screen hidden pack-screen">
+    <div class="card pack">
+      <h2>Pack</h2>
+      <p class="hint">Blocks you have mined. Pick a pocket with 1–9, close with E.</p>
+      <div id="pack-list" class="pack-list"></div>
+      <button id="mute-button" class="button ghost" type="button">Toggle sound</button>
+    </div>
+  </section>
+</main>
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
